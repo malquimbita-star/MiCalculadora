@@ -38,7 +38,6 @@ jobs:
             libncursesw5-dev libtinfo6 cmake \
             libffi-dev libssl-dev
 
-
       - name: Configurar Android SDK
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
@@ -49,16 +48,21 @@ jobs:
             "build-tools;35.0.0" \
             "cmdline-tools;latest"
 
-          mkdir -p "$HOME/.buildozer/android/platform"
-
           mkdir -p "$HOME/.buildozer/android/platform/android-sdk"
 
-          ln -sfn "$ANDROID_HOME" \
-            "$HOME/.buildozer/android/platform/android-sdk"
+          ln -sfn "$ANDROID_HOME/cmdline-tools" \
+            "$HOME/.buildozer/android/platform/android-sdk/tools"
 
-          test -x "$ANDROID_HOME/build-tools/35.0.0/aidl"
-          echo "AIDL instalado correctamente"
+          ln -sfn "$ANDROID_HOME/platform-tools" \
+            "$HOME/.buildozer/android/platform/android-sdk/platform-tools"
 
+          ln -sfn "$ANDROID_HOME/build-tools" \
+            "$HOME/.buildozer/android/platform/android-sdk/build-tools"
+
+          ln -sfn "$ANDROID_HOME/platforms" \
+            "$HOME/.buildozer/android/platform/android-sdk/platforms"
+
+          echo "Android SDK configurado"
 
       - name: Instalar Buildozer
         run: |
@@ -66,11 +70,13 @@ jobs:
           pip install --user buildozer cython==0.29.36
 
 
+
       - name: Generar APK
         run: |
           export PATH="$HOME/.local/bin:$ANDROID_HOME/platform-tools:$PATH"
-          export ANDROIDSDK="$ANDROID_HOME"
+          export ANDROIDSDK="$HOME/.buildozer/android/platform/android-sdk"
           buildozer android debug
+
 
 
       - name: Guardar APK
