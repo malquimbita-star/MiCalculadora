@@ -38,8 +38,11 @@ jobs:
             libncursesw5-dev libtinfo6 cmake \
             libffi-dev libssl-dev
 
+
       - name: Configurar Android SDK
         run: |
+          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
+
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
 
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
@@ -48,21 +51,29 @@ jobs:
             "build-tools;35.0.0" \
             "cmdline-tools;latest"
 
-          mkdir -p "$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK_ROOT/tools/bin"
 
-          ln -sfn "$ANDROID_HOME/cmdline-tools" \
-            "$HOME/.buildozer/android/platform/android-sdk/tools"
+          ln -sfn "$ANDROID_HOME/cmdline-tools/latest/lib" \
+            "$SDK_ROOT/tools/lib"
+
+          ln -sfn "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_ROOT/tools/bin/sdkmanager"
 
           ln -sfn "$ANDROID_HOME/platform-tools" \
-            "$HOME/.buildozer/android/platform/android-sdk/platform-tools"
+            "$SDK_ROOT/platform-tools"
 
           ln -sfn "$ANDROID_HOME/build-tools" \
-            "$HOME/.buildozer/android/platform/android-sdk/build-tools"
+            "$SDK_ROOT/build-tools"
 
           ln -sfn "$ANDROID_HOME/platforms" \
-            "$HOME/.buildozer/android/platform/android-sdk/platforms"
+            "$SDK_ROOT/platforms"
 
-          echo "Android SDK configurado"
+          echo "ANDROIDSDK=$SDK_ROOT" >> "$GITHUB_ENV"
+
+          "$SDK_ROOT/tools/bin/sdkmanager" --version
+
+          echo "SDK configurado correctamente"
+
 
       - name: Instalar Buildozer
         run: |
@@ -71,11 +82,13 @@ jobs:
 
 
 
+
       - name: Generar APK
         run: |
-          export PATH="$HOME/.local/bin:$ANDROID_HOME/platform-tools:$PATH"
+          export PATH="$HOME/.local/bin:$PATH"
           export ANDROIDSDK="$HOME/.buildozer/android/platform/android-sdk"
           buildozer android debug
+
 
 
 
