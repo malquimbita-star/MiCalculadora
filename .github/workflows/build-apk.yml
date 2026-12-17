@@ -1,101 +1,47 @@
-
-name: Generar APK Android
+name: Compilar calculadora Android
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
-      - principal
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Descargar proyecto
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Preparar Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.10'
 
-      - name: Preparar Java
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Instalar dependencias
+      - name: Preparar Buildozer
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            git zip unzip \
-            python3-pip build-essential \
-            autoconf libtool pkg-config \
-            zlib1g-dev libncurses5-dev \
-            libncursesw5-dev libtinfo6 cmake \
-            libffi-dev libssl-dev
+          sudo apt-get update -qq
+          sudo apt-get install -y autoconf automake libtool pkg-config cmake libffi-dev libssl-dev zlib1g-dev libncurses5-dev
+          python -m pip install 'buildozer==1.5.0' 'Cython==0.29.36' 'setuptools<70' virtualenv
 
-
-      - name: Configurar Android SDK
-        run: |
-          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
-
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0" \
-            "cmdline-tools;latest"
-
-          mkdir -p "$SDK_ROOT/tools/bin"
-
-          ln -sfn "$ANDROID_HOME/cmdline-tools/latest/lib" \
-            "$SDK_ROOT/tools/lib"
-
-          ln -sfn "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "$SDK_ROOT/tools/bin/sdkmanager"
-
-          ln -sfn "$ANDROID_HOME/platform-tools" \
-            "$SDK_ROOT/platform-tools"
-
-          ln -sfn "$ANDROID_HOME/build-tools" \
-            "$SDK_ROOT/build-tools"
-
-          ln -sfn "$ANDROID_HOME/platforms" \
-            "$SDK_ROOT/platforms"
-
-          echo "ANDROIDSDK=$SDK_ROOT" >> "$GITHUB_ENV"
-
-          "$SDK_ROOT/tools/bin/sdkmanager" --version
-
-          echo "SDK configurado correctamente"
-
-
-      - name: Instalar Buildozer
-        run: |
-          python -m pip install --upgrade pip setuptools wheel
-          pip install --user buildozer cython==0.29.36
-
-
-
-
-      - name: Generar APK
-        run: |
-          export PATH="$HOME/.local/bin:$PATH"
-          export ANDROIDSDK="$HOME/.buildozer/android/platform/android-sdk"
-          buildozer android debug
-
-
-
+      - name: Compilar APK
+        working-directory: .
+        env:
+          APP_ANDROID_ACCEPT_SDK_LICENSE: 'True'
+          APP_ANDROID_API: '33'
+          APP_ANDROID_NDK: '25b'
+          APP_P4A_BRANCH: 'v2024.01.21'
+        run: buildozer -v android debug
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
-          name: MiCalculadora-APK
+          name: Calculadora-Android
           path: bin/*.apk
           if-no-files-found: error
-
